@@ -669,6 +669,14 @@ const NODES = {
   kaohsiung_w:{name:"W of Kaohsiung",lat:22.6500,lon:119.9000,type:"waypoint"},
   taiwan_s:{name:"S of Eluanbi (Taiwan S cape)",lat:21.7200,lon:121.0000,type:"waypoint"},
   taichung_w:{name:"W of Taichung",lat:24.2000,lon:120.1500,type:"waypoint"},
+  chittagong:{name:"Chittagong, Bangladesh",alt:"Chittagong Chattogram Karnaphuli BD",lat:22.3200,lon:91.8000,region:"Indian Subcontinent",type:"port"},
+  mizushima:{name:"Mizushima, Japan",alt:"Mizushima Kurashiki Okayama Seto Inland Sea JP",lat:34.5200,lon:133.7000,region:"North Asia",type:"port"},
+  cape_toi:{name:"S of Cape Toi",lat:31.2500,lon:131.4000,type:"waypoint"},
+  bisan_e:{name:"Bisan Seto (E of Mizushima)",lat:34.4400,lon:134.1500,type:"waypoint"},
+  shodo_s:{name:"S of Shodoshima (Harima-nada)",lat:34.4200,lon:134.4500,type:"waypoint"},
+  akashi:{name:"Akashi Strait",lat:34.6000,lon:135.0500,type:"waypoint"},
+  mizushima_nada:{name:"Mizushima-nada",lat:34.2500,lon:133.0400,type:"waypoint"},
+  kurushima:{name:"Kurushima Kaikyo",lat:34.1200,lon:132.9500,type:"waypoint"},
   newcastle:{name:"Newcastle, Australia",alt:"Newcastle NSW Hunter Kooragang AU",lat:-32.9200,lon:151.7800,region:"Australia & NZ",type:"port"},
   norah_e:{name:"E of Norah Head",lat:-33.3000,lon:151.8000,type:"waypoint"},
   quanzhou:{name:"Quanzhou, China",alt:"Quanzhou Shihu Weitou Fujian CN",lat:24.8000,lon:118.6800,region:"North Asia",type:"port"},
@@ -9508,6 +9516,49 @@ const EDGES = [
   // edge was rejected: that line passes over Norah Head at 33.28S 151.58E.
   // Newcastle-Botany Bay 109 -> 81 (Netpas 82), Hastings-Newcastle 615 -> 587 (Netpas 592).
   ["newcastle","marnet_1227"], ["newcastle","norah_e"], ["norah_e","marnet_1516"],
+  // MIZUSHIMA sits in the middle of the Seto Inland Sea, in a 136 nm gap between the only two
+  // nodes in there: marnet_8242 (Aki-nada) 58 nm west and marnet_2271 (Osaka Bay) 71 nm east.
+  // Hooking both splits the existing 127 nm 8242-2271 corridor almost exactly in half, so the
+  // corridor length is unchanged. Checked against AMER's Netpas run Kawasaki-Mizushima-Busan-
+  // Shibushi-Mizushima, which uses all three entrances: Akashi from the east, Kanmon from the
+  // west, Bungo from the south.
+  // HEALTH WARNING, deliberate: these two edges are modelled as open water, and they are not.
+  // mizushima-2271 runs straight through Shodoshima, and mizushima-8242 through the Geiyo and
+  // Shiwaku groups. The DISTANCES come out within 3.5% of Netpas, so they are fine to price
+  // with, but the drawn track will cut across islands. Threading the real lanes needs
+  // waypoints in Bisan Seto and Kurushima Kaikyo, which are one to two miles wide - that is
+  // finer than coastline recall supports, so it is left alone rather than guessed.
+  // A marnet_3560-marnet_8242 link (Suo-nada to Aki-nada, the direct western passage) was
+  // tried and REJECTED: it took Mizushima-Busan to 254 against Netpas 283, ten per cent UNDER.
+  // The two straight edges were replaced once AMER sent close-ups of both lanes.
+  // EAST (from Mizushima-Kawasaki): the track clears Shodoshima on its SOUTH side, then runs up
+  // to the Akashi Strait, which his track puts at about 34.60N 135.09E. akashi-marnet_2271 then
+  // drops into Osaka Bay.
+  // WEST (from Mizushima-Busan): it is the KURUSHIMA KAIKYO route, not the Geiyo one - the
+  // track kinks at roughly 34.25N 133.04E and threads Kurushima before turning south-west into
+  // Iyo-nada. That was the open question; it is settled.
+  // The distances get slightly WORSE, not better: the Mizushima legs go from +1.5% to +3.2%
+  // against Netpas. That is the honest direction. The old straight edges were short because
+  // they sailed through Shodoshima and the Geiyo group, so they were beating Netpas by cutting
+  // across land. A route that actually goes round things is longer.
+  // Still coarse in one place: mizushima-bisan_e crosses the Shiwaku group's latitude, which
+  // is dense enough that the line may clip an island even though the lane is right.
+  ["mizushima","bisan_e"], ["bisan_e","shodo_s"], ["shodo_s","akashi"], ["akashi","marnet_2271"],
+  ["mizushima","mizushima_nada"], ["mizushima_nada","kurushima"], ["kurushima","marnet_8242"],
+  // CAPE TOI. Found by the control leg in the same run: Busan-Shibushi, both ports already in
+  // the tool, read 389 against Netpas 333. Shibushi had only a south-east hook (marnet_675)
+  // and a south-west one round Cape Sata (marnet_4524), so anything heading NORTH-EAST up the
+  // Miyazaki coast first went 32 nm the wrong way and came back - 61 nm wasted. This vertex
+  // leaves Shibushi Bay southward through its mouth and passes 5 nm south of Cape Toi.
+  // Busan-Shibushi 389 -> 351, Shibushi-Mizushima 327 -> 288, Kawasaki-Shibushi 570 -> 532.
+  // Placed at 31.25N rather than 31.30N on purpose: the shorter line passed about 1 nm off the
+  // cape itself, and the extra sea room costs nothing measurable.
+  ["shibushi","cape_toi"], ["cape_toi","marnet_1605"],
+  // CHITTAGONG. marnet_7608 sits 1 nm off the berth and already links out to marnet_4921, so
+  // one edge is all it needs. The control leg in AMER's run - Haldia-Colombo, both ports
+  // already in the tool - came out 1,220 against Netpas 1,215, so the Bay of Bengal needed
+  // nothing.
+  ["chittagong","marnet_7608"],
   // TAIWAN STRAIT DIAGONAL. Found by the control leg in that same run: Taichung-Hong Kong,
   // both ports already in the tool, read 493 against Netpas 387 - a 27% pre-existing error
   // with nothing to do with Quanzhou. The route ran SOUTH to 22.14N before turning west.
